@@ -46,7 +46,7 @@ class Crowd {
   populate(st, seed, doorZ) {
     const r = RNG(seed), W = st.W, L = EDGE - 1.25, dp = st.d.t === 'pylon' ? 1.2 : 1.9; this.st = st; this.p = [];
     for (let i = 0; i < this.n; i++) { const k = i / this.n, q = { ph: r() * 6, amp: 0, phone: r() < .34 ? 1 : 0, sc: .96 + r() * .07, sp: 1.0 + r() * .45, vis: 1 };
-      if (k < .5) { const d = doorZ[floor(r() * doorZ.length)]; Object.assign(q, { st: 'wait', x: L - r() * dp, z: clamp(d + (r() - .5) * 2.6, -49, 49), ry: -PI / 2 + (r() - .5) * .9, door: d }); } else if (k < .76) Object.assign(q, { st: 'in', vis: 0, x: 0, z: 0, ry: 0 }); else if (k < .88) Object.assign(q, { st: 'far', x: EDGE - W + 1.25 + r() * dp, z: (r() - .5) * 90, ry: PI / 2 + (r() - .5) }); else Object.assign(q, { st: 'walk', x: st.cx + (st.d.t === 'surface' ? (r() < .5 ? 1.2 : -1.2) : (r() - .5) * 1.8 + (r() < .5 ? 1 : -1) * (st.d.t === 'pylon' ? 0 : 1)), z: (r() - .5) * 90, dir: r() < .5 ? 1 : -1, phone: 0 }); this.p.push(q); }
+      if (k < .5) { const d = doorZ[floor(r() * doorZ.length)]; Object.assign(q, { st: 'wait', x: L - r() * dp, z: clamp(d + (r() - .5) * 2.6, -49, 49), ry: -PI / 2 + (r() - .5) * .9, door: d }); } else if (k < .76) Object.assign(q, { st: 'in', vis: 0, x: 0, z: 0, ry: 0 }); else if (k < .88) Object.assign(q, { st: 'far', x: EDGE - W + 1.25 + r() * dp, z: (r() - .5) * 90, ry: PI / 2 + (r() - .5) }); else (k > .94 ? Object.assign(q, { st: 'down', x: st.cx - 1.19, z: PLAT, u: r() * 26, phone: 0, ry: 0, dir: -1, off: st.d.t === 'surface' }) : 0), q.st !== 'down' && Object.assign(q, { st: 'walk', x: st.cx + (st.d.t === 'surface' ? (r() < .5 ? 1.2 : -1.2) : (r() - .5) * 1.8 + (r() < .5 ? 1 : -1) * (st.d.t === 'pylon' ? 0 : 1)), z: (r() - .5) * 90, dir: r() < .5 ? 1 : -1, phone: 0 }); this.p.push(q); }
     this.boarded = 0;
   }
   openDoors(doorZ) { const r = Math.random; let n = 0; for (const q of this.p) { if (q.st === 'in') { q.d0 = r() * 3; const d = doorZ[floor(r() * doorZ.length)] + (r() - .5) * .5; Object.assign(q, { st: 'exit', x: EDGE + .35, z: d, tx: EDGE - 1.7 - r(), vis: 0, phone: 0 }); n++; } else if (q.st === 'wait') { q.st = 'board'; q.d0 = 2.6 + r() * 5; let b = doorZ[0]; for (const d of doorZ) if (abs(d - q.z) < abs(b - q.z)) b = d; q.door = b; } } return n; }
@@ -55,10 +55,13 @@ class Crowd {
   update(dt, open) {
     const p = this.p; for (let i = 0; i < p.length; i++) { const q = p[i]; let vx = 0, vz = 0;
       if (q.st === 'board' && open) { if ((q.d0 -= dt) < 0) { q.phone = 0; const dz = q.door - q.z; if (abs(dz) > .28) { vz = Math.sign(dz) * q.sp; vx = q.x < EDGE - 1 ? .1 : 0; } else vx = q.sp; if (q.x > EDGE + .55) { q.st = 'gone'; q.vis = 0; this.boarded++; } } }
-      else if (q.st === 'exit') { if ((q.d0 -= dt) < 0) { q.vis = 1; if (q.x > q.tx) vx = -q.sp; else { vz = q.sp * 1.1; if (q.z > 45) { q.vis = 0; q.st = 'gone'; } } } }
-      else if (q.st === 'walk') { vz = q.dir * q.sp * .85; if (q.z > 47) q.dir = -1; if (q.z < -47) q.dir = 1; }
+      else if (q.st === 'exit') { if ((q.d0 -= dt) < 0) { q.vis = 1; if (q.x > q.tx) vx = -q.sp; else if (q.z < 46.7) vz = q.sp * 1.1; else { const X = this.st.cx + 1.19, e = X - q.x; if (abs(e) > .12) vx = Math.sign(e) * q.sp; else vz = q.sp; if (q.z > PLAT + .3 || this.st.d.t === 'surface') { q.st = this.st.d.t === 'surface' ? 'gone' : 'up'; if (q.st === 'gone') q.vis = 0; q.u = 0; } } } }
+      else if (q.st === 'walk') { vz = q.dir * q.sp * .85; if (q.z > 47) q.dir = -1; if (q.z < -47) q.dir = 1; if (this.st.d.t === 'pylon' && abs(q.x - this.st.cx) > 1.6) vx = Math.sign(this.st.cx - q.x) * .5; }
+      else if (q.st === 'up') { q.u += .75 * dt; q.ry = PI; if (q.u > 29) { q.vis = 0; q.st = 'gone'; } }
+      else if (q.st === 'down') { q.u -= .75 * dt; q.ry = 0; if (q.u < 0) { q.st = 'walk'; q.z = PLAT - .9; } if (q.off) { q.vis = 0; q.st = 'gone'; } }
+      const es = q.st === 'up' || q.st === 'down'; if (es) q.z = PLAT + .5 + q.u * cos(PI / 6);
       const v = Math.hypot(vx, vz); if (v > .05) { q.x += vx * dt; q.z += vz * dt; const t = Math.atan2(-vx, -vz); let d = t - q.ry; d = Math.atan2(sin(d), cos(d)); q.ry += d * min(1, dt * 7); if (Number.isNaN(q.ry)) q.ry = t; q.ph += dt * v * 5.2; q.amp = min(1, q.amp + dt * 5); } else { q.amp = max(0, q.amp - dt * 5); if (q.st === 'wait' || q.st === 'far') q.ry += sin(performance.now() / 2600 + i * 9) * .0012; }
-      this.W[i * 3] = q.ph; this.W[i * 3 + 1] = q.amp; this.W[i * 3 + 2] = q.phone; this.set(i, q.x, PY, q.z, q.ry || 0, q.vis ? q.sc : 0); }
+      this.W[i * 3] = q.ph; this.W[i * 3 + 1] = q.amp; this.W[i * 3 + 2] = q.phone; this.set(i, q.x, es ? PY + q.u * .5 : PY, q.z, q.ry || 0, q.vis ? q.sc : 0); }
     this.sh.instanceMatrix.needsUpdate = true;
   }
 }

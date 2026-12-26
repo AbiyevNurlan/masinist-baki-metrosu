@@ -1,7 +1,7 @@
 /* ---------- 8. Stansiya zalları ---------- */
 const PY = 1.1, EDGE = -1.5, SX = 2.7;
 const REFL = { rt: null, m: new M4(), on: { value: 0 }, tex: { value: null }, floors: [] };
-function reflPatch(m) { m.onBeforeCompile = s => { s.uniforms.tRef = REFL.tex; s.uniforms.uRM = { value: REFL.m }; s.uniforms.uRO = REFL.on; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform mat4 uRM;varying vec4 vRef;').replace('#include <project_vertex>', '#include <project_vertex>\nvRef=uRM*modelMatrix*vec4(transformed,1.);'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D tRef;uniform float uRO;varying vec4 vRef;').replace('#include <opaque_fragment>', `if(uRO>.01){ vec2 q=vRef.xy/vRef.w; float g=diffuseColor.g; q+=(g-.4)*.004; float fr=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),4.); vec3 rc=textureLod(tRef,q,1.4).rgb*.6+textureLod(tRef,q,3.4).rgb*.4; outgoingLight=outgoingLight*(1.-.45*fr)+min(rc,vec3(3.))*(.07+.75*fr)*uRO; }\n#include <opaque_fragment>`); }; return m; }
+function reflPatch(m, amt = 1) { m.onBeforeCompile = s => { s.uniforms.tRef = REFL.tex; s.uniforms.uRM = { value: REFL.m }; s.uniforms.uRO = REFL.on; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform mat4 uRM;varying vec4 vRef;').replace('#include <project_vertex>', '#include <project_vertex>\nvRef=uRM*modelMatrix*vec4(transformed,1.);'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D tRef;uniform float uRO;varying vec4 vRef;').replace('#include <opaque_fragment>', `if(uRO>.01){ vec2 q=vRef.xy/vRef.w; float g=diffuseColor.g; q+=(g-.4)*.004; float fr=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),4.); vec3 rc=textureLod(tRef,q,1.4).rgb*.6+textureLod(tRef,q,3.4).rgb*.4; outgoingLight=outgoingLight*(1.-.45*fr)+min(rc,vec3(3.))*(.07+.75*fr)*uRO*${amt.toFixed(2)}; }\n#include <opaque_fragment>`); }; m.customProgramCacheKey = () => 'rf' + amt; return m; }
 
 function aoFloor(st) { // sütun dibi kölgələri və lampa işığı bir xəritədə
   const { W, cols, d } = st, c = canvas(256, 1024), x = c.getContext('2d'); x.fillStyle = '#e4e4e4'; x.fillRect(0, 0, 256, 1024); const X = v => (v - (EDGE - W)) / W * 256, Z = v => (v + PLAT) / (2 * PLAT) * 1024;
@@ -9,9 +9,11 @@ function aoFloor(st) { // sütun dibi kölgələri və lampa işığı bir xəri
   x.filter = 'blur(9px)'; x.fillStyle = 'rgba(255,255,255,.5)'; const cx = X(EDGE - W / 2); for (let z = -PLAT; z < PLAT; z += 5.2) { x.beginPath(); x.ellipse(cx, Z(z), 40, 18, 0, 0, 7); x.fill(); } x.filter = 'none'; const t = texFrom(c, false); t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; return t;
 }
 function escalator(b, cx, z0) { // z0-dan yuxarı, 30°
-  const L = 30, m = new M4().makeRotationX(-PI / 6); m.setPosition(cx, PY, z0 + .5); const e = new Builder();
+  const L = 32, m = new M4().set(1, 0, 0, cx, 0, 1, .5, PY, 0, 0, cos(PI / 6), z0 + .45, 0, 0, 0, 1); const e = new Builder();
   e.sweep('ceil', arc(0, .9, 2.9, 2.5, -.05, PI + .05, 18), -.6, L, 1); for (const s of [-1, 1]) e.box('wall', s * 2.92, .3, L / 2 - .3, .1, 1.8, L + .6);
   for (const x of [-2.15, -.72, .72, 2.15]) { e.box('dark2', x, .42, L / 2, .34, .86, L); e.box('metal', x, .87, L / 2, .36, .04, L); for (const q of [-.1, .1]) e.box('black', x + q * 1.2, .96, L / 2, .07, .09, L); }
+  for (const x of [-2.62, 2.62]) e.box('metal', x, .8, L / 2, .6, .05, L); e.box('black', 0, -.42, L / 2, 5.8, .1, L);
+  { const p = new THREE.Shape(); p.moveTo(-3, -.05); p.lineTo(-3, 3.5); p.lineTo(3, 3.5); p.lineTo(3, -.05); p.lineTo(2.88, -.05); for (const [ax, ay] of arc(0, .9, 2.88, 2.46, 0, PI, 28)) p.lineTo(ax, ay); p.lineTo(-2.88, -.05); b.add('wall', new THREE.ExtrudeGeometry(p, { depth: .34, bevelEnabled: false }), new M4().makeTranslation(cx, PY, z0 + .02)); b.box('gold', cx, PY + .012, z0 + .62, 5.7, .03, .06); b.box('metal', cx, PY - .02, z0 + .36, 5.8, .05, .8); }
   for (let z = 1.5; z < L; z += 3.4) for (const x of [-.72, .72]) { e.cyl('gold', x, 1.35, z, .03, .03, .8, 8); }
   for (let z = 1.5; z < L; z += 3.4) for (const x of [-.72, .72]) e.add('lampS', new THREE.SphereGeometry(.13, 12, 8), new M4().makeTranslation(x, 1.84, z), 0);
   e.plane('lampS', 0, .9, L, 5.8, 5.4, '-z');
@@ -46,9 +48,9 @@ class Station {
     this.meshes = b.build(M, this.group, { post: (g, key) => { if (!MAT[key]) return; const p = g.attributes.position, N = p.count, aL = new Float32Array(N * 3), aA = new Float32Array(N * 2); for (let i = 0; i < N; i++) { aL[i * 3] = p.getX(i); aL[i * 3 + 1] = p.getY(i); aL[i * 3 + 2] = 1000 - p.getZ(i); const e = abs(p.getZ(i)) - HALL; aA[i * 2] = d.t === 'surface' ? .5 : e < 0 ? .3 : .3 * Math.exp(-e / 9); aA[i * 2 + 1] = 0; } g.setAttribute('aL', new THREE.BufferAttribute(aL, 3)); g.setAttribute('aN', g.attributes.normal.clone()); g.setAttribute('aA', new THREE.BufferAttribute(aA, 2)); } });
     M.floor.aoMap = keep(aoFloor(this)); M.floor.aoMap.repeat.set(1, 1); const fg = new THREE.PlaneGeometry(W, 2 * PLAT, 1, 26); fg.rotateX(-PI / 2); const uv0 = fg.attributes.uv; const uv = new Float32Array(uv0.count * 2), uv1 = new Float32Array(uv0.count * 2); for (let i = 0; i < uv0.count; i++) { const x = fg.attributes.position.getX(i), z = fg.attributes.position.getZ(i); uv[i * 2] = x / 4 + .5; uv[i * 2 + 1] = z / 4; uv1[i * 2] = uv0.getX(i); uv1[i * 2 + 1] = 1 - uv0.getY(i); } fg.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); fg.setAttribute('uv1', new THREE.BufferAttribute(uv1, 2)); M.floor.aoMap.channel = 1; M.floor.aoMap.flipY = false; M.floor.aoMapIntensity = 1;
     this.floor = new THREE.Mesh(fg, M.floor); this.floor.position.set(cx, PY, 0); this.group.add(this.floor);
-    if (d.t !== 'surface') { const g = new THREE.BoxGeometry(1.02, .2, .42), sm = this.steps = new THREE.InstancedMesh(g, M.stepm = std({ color: '#7d8085', metalness: .8, roughness: .45 }), 3 * 40); sm.frustumCulled = false; this.group.add(sm); this.stepAnim(0); }
+    if (d.t !== 'surface') { const g = new THREE.BoxGeometry(1.04, .26, .4), sm = this.steps = new THREE.InstancedMesh(g, M.stepm = std({ color: '#7d8085', metalness: .8, roughness: .45 }), 3 * 78); sm.frustumCulled = false; this.group.add(sm); this.stepAnim(0); }
     this.clock = canvas(256, 80); this.clockT = texFrom(this.clock); this.tex.push(this.clockT); M.clk = new THREE.MeshBasicMaterial({ map: this.clockT, color: new THREE.Color(2, 2, 2) }); const cl = new THREE.Mesh(new THREE.PlaneGeometry(1.5, .47), M.clk); cl.position.set(1.7, 3.05, -HALL + .4); if (d.t === 'surface') cl.position.set(2.2, 3, -HALL); cl.position.x = 0; cl.position.y = d.t === 'pylon' ? 4.62 : 4.5; this.group.add(cl); this.setClock('');
-    this.group.traverse(o => { if (!o.isMesh) return; const n = o.name; o.receiveShadow = !!o.material.isMeshStandardMaterial && !MAT[n]; o.castShadow = /^(col|plinth|dark2|metal|black|bench|sos)$/.test(n); });
+    this.group.traverse(o => { if (!o.isMesh) return; const n = o.name; o.receiveShadow = !n || /^(edge|tact|plinth|col|bench|dark2|sos)$/.test(n); o.castShadow = /^(col|plinth|dark2|metal|black|bench|sos)$/.test(n); });
   }
   setClock(t) { const x = this.clock.getContext('2d'); x.fillStyle = '#080a0a'; x.fillRect(0, 0, 256, 80); x.fillStyle = '#ffb13d'; x.font = `700 58px ${FONT}`; x.textAlign = 'center'; x.fillText(t, 128, 60); this.clockT.needsUpdate = true; }
   sideWalls(b, H, ox) { // yol divarları: süpürgəlik, mərmər, panno, stansiya adı
@@ -67,7 +69,7 @@ class Station {
     for (const o of [0, ox]) b.sweep('bed', [[o + SX, -.42], [o - SX, -.42]], HALL, -HALL, 1, true);
     // platforma ucları
     for (const z of [-1, 1]) { const w = z > 0 ? (W - 5.8) / 2 : W; const hh = top - PY + 1.5; if (z < 0) b.box('wall', cx, hh / 2 - .4, -PLAT - .15, W - (this.d.t === 'pylon' ? 0 : 0), hh, .3); else { for (const s of [-1, 1]) b.box('wall', cx + s * (2.9 + w / 2), hh / 2 - .4, PLAT + .15, w, hh, .3); b.box('wall', cx, PY + 3.4 + 2.2, PLAT + .15, 5.8, 4.4, .3); b.box('wall', cx, PY - .9, PLAT + .15, 5.8, 1.8, .3); } for (const x of [EDGE - .1, EDGE - W + .1]) b.box('plinth', x, top / 2 - .5, z * (PLAT + 3.1), .2, top, 5.8); }
-    escalator(b, cx, PLAT); b.plane('wayout', cx, PY + 3.15, PLAT - .02, 2.7, .47, '-z', 1);
+    escalator(b, cx, PLAT); b.plane('wayout', cx, PY + 3.82, PLAT - .03, 2.7, .47, '-z', 1);
     // baş divardakı böyük mozaika
     const aw = this.d.t === 'pylon' ? 5 : 6.4, ah = aw * .625 * (this.d.t === 'pylon' ? 1 : .86), ay = PY + .55 + ah / 2; b.box('gold', cx, ay, -PLAT + .02, aw + .16, ah + .16, .06); b.plane('art', cx, ay, -PLAT + .06, aw, ah, 'z', 1); this.artZ = -PLAT;
     // skamyalar
@@ -135,7 +137,7 @@ class Station {
     for (const z of [-PLAT + .3]) { b.box('wall', cx, PY + 1.6, z, 6.4, 3.2, .3); b.plane('art', cx, PY + 1.7, z + .17, 4.6, 2.7, 'z', 1); }
     b.box('wall', cx, PY + 1.7, PLAT - 1, W - 2.4, 3.4, 2); b.plane('black', cx, PY + 1.3, PLAT - 2.02, 3, 2.6, '-z'); b.plane('wayout', cx, PY + 2.95, PLAT - 2.04, 2.4, .42, '-z', 1); this.artZ = -PLAT;
   }
-  stepAnim(t) { if (!this.steps) return; const m = new M4(), c = cos(PI / 6), s = sin(PI / 6); for (let l = 0; l < 3; l++) for (let i = 0; i < 40; i++) { const u = ((i * .4 * 1.9 + (l === 1 ? 0 : l === 2 ? 1 : -1) * t * .75) % 30.4 + 30.4) % 30.4; m.makeTranslation(this.cx + (l - 1) * 1.43, PY - .1 + u * s, PLAT + .5 + u * c); this.steps.setMatrixAt(l * 40 + i, m); } this.steps.instanceMatrix.needsUpdate = true; }
+  stepAnim(t) { if (!this.steps) return; const m = new M4(), c = cos(PI / 6), s = sin(PI / 6); for (let l = 0; l < 3; l++) for (let i = 0; i < 78; i++) { const u = ((i * .4 + (l === 1 ? 0 : l === 2 ? 1 : -1) * t * .75) % 31.2 + 31.2) % 31.2; m.makeTranslation(this.cx + (l - 1) * 1.43, PY - .1 + u * s, PLAT + .5 + u * c); this.steps.setMatrixAt(l * 78 + i, m); } this.steps.instanceMatrix.needsUpdate = true; }
   // iki keçidli ətraf mühit xəritəsi: lampa işığı divardan qayıdır (GI)
   bake(renderer, pmrem, sky) {
     const setEnv = (t, i = 1) => { for (const k in this.mats) { const m = this.mats[k]; if (m.isMeshStandardMaterial && !MAT[k]) { m.envMap = t; m.envMapIntensity = i; m.needsUpdate = true; } } };

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <title>Maşinist: Bakı metrosu</title>
-<meta name="claude:search" content="Bakı metrosunda maşinist oyunu: 3D qatar simulyatoru. Oyunçu platformada gəzir, kabinəyə girir, qatarı tunellərlə 27 stansiya arasında sürür, qapıları açır və dəqiq dayanmaya görə xal toplayır. Sərnişin rejimi də var. Baku metro train driving simulator, subway game, first person.">
+<meta name="claude:search" content="Bakı metrosunda maşinist oyunu: 3D qatar simulyatoru. Oyunçu platformada gəzir, küçədən eskalatorla metroya düşür, kabinəyə girir, qatarı tunellərlə 27 stansiya arasında sürür, qapıları açır və dəqiq dayanmaya görə xal toplayır. Sərnişin rejimi də var. Baku metro train driving simulator, subway game, first person.">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@600;700;800&display=swap">
 <style>
@@ -88,6 +88,7 @@ h1{margin:0;font-size:clamp(44px,8vw,84px);line-height:.95;font-weight:800;lette
 #toast{position:absolute;left:50%;top:92px;transform:translateX(-50%);width:max-content;max-width:min(92vw,520px);background:#0a1a23e6;padding:10px 16px;text-align:center;font-size:17px}#toast.bad{background:#a81d26}
 #sub{position:absolute;left:50%;bottom:min(40vh,330px);transform:translateX(-50%);width:max-content;max-width:min(88vw,560px);text-align:center;font-size:18px;color:#fff}
 #stk{position:absolute;left:18px;bottom:22px;width:128px;height:128px;border-radius:50%;background:#0a1a2399;border:2px solid #ffffff55}#thumb{position:absolute;inset:34px;border-radius:50%;background:#fff8eacc}
+#run{position:absolute;right:18px;bottom:44px;width:84px;height:84px;border-radius:50%;background:#0a1a23d9;border:2px solid #ffffff55;font-weight:800;font-size:18px}#run[aria-pressed=true]{background:var(--stone);color:#18262c;text-shadow:none}
 .m-ride #spdb,.v-salon #spdb{left:auto;right:16px;bottom:16px}.v-salon.m-drive #spdb{display:none}
 @media(min-width:700px){#sub{bottom:34px}}
 @media(min-aspect-ratio:1/1){.v-cab.m-drive #spdb{display:none}}
@@ -105,10 +106,11 @@ h1{margin:0;font-size:clamp(44px,8vw,84px);line-height:.95;font-weight:800;lette
   <div id="toast" role="status" hidden></div><div id="sub" hidden></div>
   <button id="act" hidden></button>
   <div id="spdb"><span id="spd">0</span><div><div id="lim">60</div><small>km/saat</small></div></div>
+  <button id="run" aria-pressed="false" hidden>Qaç</button>
   <div id="stk" hidden><i id="thumb"></i></div>
   <div id="ctl"><div class="btns"><button id="auto" aria-pressed="false">Avtopilot</button><button id="lamp" aria-pressed="true">Faralar</button><button id="horn">Səs siqnalı</button><button id="door">Qapıları aç</button></div><div id="lever" aria-label="Sürət və əyləc dəstəyi"><div id="slot"><i id="knob"></i></div><span id="nl">Sərbəst</span></div></div>
 </div>
-<div class="over" id="pause" hidden><div><h2>Fasilə</h2><button class="go" id="res">Davam et</button><button id="snd">Səsi söndür</button><label>Qrafika <select class="qs" id="q2"><option value="low">Sadə</option><option value="mid">Orta</option><option value="high">Yüksək</option><option value="ultra">Ultra</option></select></label><button id="quit">Menyuya qayıt</button><p class="keys">W və S dəstək, X sıfır, boşluq qəza əyləci, O qapılar, H səs siqnalı, L faralar, C kamera, P avtopilot, E gir və ya çıx. Siçanla sürüşdürüb ətrafa bax.</p></div></div>
+<div class="over" id="pause" hidden><div><h2>Fasilə</h2><button class="go" id="res">Davam et</button><button id="snd">Səsi söndür</button><label>Qrafika <select class="qs" id="q2"><option value="low">Sadə</option><option value="mid">Orta</option><option value="high">Yüksək</option><option value="ultra">Ultra</option></select></label><button id="quit">Menyuya qayıt</button><p class="keys">WASD yerimək, Shift qaçmaq. Kabinədə W və S dəstək, X sıfır, boşluq qəza əyləci, O qapılar, H səs siqnalı, L faralar, C kamera, P avtopilot, E gir və ya çıx. Siçanla sürüşdürüb ətrafa bax.</p></div></div>
 <div class="over" id="end" hidden><div><h2 id="endh"></h2><p id="endp" style="margin:0"></p><ol id="endl"></ol><button class="go" id="again">Yeni növbə</button></div></div>
 
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>

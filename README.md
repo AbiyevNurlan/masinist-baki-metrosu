@@ -1,6 +1,6 @@
 # Maşinist: Bakı metrosu
 
-Brauzerdə işləyən 3D qatar simulyatoru. Platformada gəzirsən, kabinəyə girirsən və qatarı 27 stansiya arasında sürürsən. Sərnişin rejimi də var.
+Brauzerdə işləyən 3D qatar simulyatoru. Axşam küçəsindən eskalatorla metroya düşürsən, platformada gəzirsən, kabinəyə girirsən və qatarı 27 stansiya arasında sürürsən. Sərnişin rejimi də var.
 
 ![Oyundan kadr](docs/ekran.jpg)
 
@@ -20,7 +20,9 @@ Sonra `http://localhost:8000` ünvanını aç. three.js və şrift internetdən 
 
 | Düymə | İş |
 | --- | --- |
-| W, S | Sürət və əyləc dəstəyi (platformada yerimək) |
+| W, A, S, D | Yerimək |
+| Shift | Qaçmaq |
+| W, S (kabinədə) | Sürət və əyləc dəstəyi |
 | X | Dəstəyi sıfırla |
 | Boşluq | Qəza əyləci |
 | O | Qapılar |
